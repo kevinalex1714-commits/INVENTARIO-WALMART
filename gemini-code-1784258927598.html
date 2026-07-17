@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consulta de Inventario - Dashboard Corporativo</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome (Iconos) -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <!-- DataTables CSS con integración Bootstrap 5 -->
+    <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap5.min.css" rel="stylesheet">
+    <!-- Google Fonts - Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Estilos personalizados -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- Indicador de Carga (Spinner) -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="text-center">
+            <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
+            <p class="mt-3 fw-semibold text-secondary">Cargando y procesando datos de inventario...</p>
+        </div>
+    </div>
+
+    <!-- Contenedor Principal -->
+    <div class="container-fluid px-4 py-4">
+        
+        <!-- Encabezado -->
+        <header class="mb-4">
+            <div class="d-flex align-items-center gap-3">
+                <div class="header-icon bg-primary text-white d-flex align-items-center justify-content-center rounded-3">
+                    <i class="fa-solid fa-boxes-stacked fa-lg"></i>
+                </div>
+                <div>
+                    <h1 class="h3 mb-1 fw-bold text-dark">Consulta de Inventario</h1>
+                    <p class="text-muted small mb-0">Dashboard corporativo de analítica estática y disponibilidad</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Sección de Filtros -->
+        <section class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-body p-4">
+                <h5 class="card-title mb-3 fw-semibold text-secondary"><i class="fa-solid fa-filter me-2"></i>Filtros de Búsqueda</h5>
+                <form id="filterForm" class="row g-3 align-items-end">
+                    
+                    <!-- Supervisor -->
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label for="filterSupervisor" class="form-label small fw-medium">Supervisor</label>
+                        <select id="filterSupervisor" class="form-select">
+                            <option value="">Todos los Supervisores</option>
+                        </select>
+                    </div>
+
+                    <!-- Item (Código o Descripción) -->
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label for="filterItem" class="form-label small fw-medium">Item (Código / Descripción)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass small"></i></span>
+                            <input type="text" id="filterItem" class="form-control border-start-0 ps-0" placeholder="Escriba para buscar...">
+                        </div>
+                    </div>
+
+                    <!-- Tienda o Sala -->
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label for="filterTienda" class="form-label small fw-medium">Tienda / Sala</label>
+                        <select id="filterTienda" class="form-select">
+                            <option value="">Todas las Tiendas</option>
+                        </select>
+                    </div>
+
+                    <!-- Proveedor -->
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label for="filterProveedor" class="form-label small fw-medium">Proveedor</label>
+                        <select id="filterProveedor" class="form-select">
+                            <option value="">Todos los Proveedores</option>
+                        </select>
+                    </div>
+
+                    <!-- Botones de Acción -->
+                    <div class="col-12 d-flex justify-content-end gap-2 mt-4">
+                        <button type="button" id="btnLimpiar" class="btn btn-light border px-4 rounded-3 text-secondary fw-medium">
+                            <i class="fa-solid fa-eraser me-2"></i>Limpiar filtros
+                        </button>
+                        <button type="button" id="btnBuscar" class="btn btn-primary px-4 rounded-3 fw-medium">
+                            <i class="fa-solid fa-filter-circle-check me-2"></i>Buscar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Tarjetas de Indicadores KPI -->
+        <section class="row g-3 mb-4">
+            <!-- Total Items -->
+            <div class="col-12 col-sm-6 col-lg-2-4">
+                <div class="card border-0 shadow-sm rounded-4 kpi-card">
+                    <div class="card-body d-flex align-items-center justify-content-between p-3">
+                        <div>
+                            <p class="text-muted small mb-1 fw-medium">Total Items</p>
+                            <h3 id="kpiTotalItems" class="fw-bold mb-0 text-dark">0</h3>
+                        </div>
+                        <div class="kpi-icon bg-blue-light text-primary"><i class="fa-solid fa-tag"></i></div>
+                    </div>
+                </div>
+            </div>
+            <!-- Inventario Total -->
+            <div class="col-12 col-sm-6 col-lg-2-4">
+                <div class="card border-0 shadow-sm rounded-4 kpi-card">
+                    <div class="card-body d-flex align-items-center justify-content-between p-3">
+                        <div>
+                            <p class="text-muted small mb-1 fw-medium">Inventario Total</p>
+                            <h3 id="kpiInventarioTotal" class="fw-bold mb-0 text-dark">0</h3>
+                        </div>
+                        <div class="kpi-icon bg-gray-light text-secondary"><i class="fa-solid fa-cubes"></i></div>
+                    </div>
+                </div>
+            </div>
+            <!-- Promedio DOH -->
+            <div class="col-12 col-sm-6 col-lg-2-4">
+                <div class="card border-0 shadow-sm rounded-4 kpi-card">
+                    <div class="card-body d-flex align-items-center justify-content-between p-3">
+                        <div>
+                            <p class="text-muted small mb-1 fw-medium">Promedio DOH</p>
+                            <h3 id="kpiPromedioDOH" class="fw-bold mb-0 text-dark">0</h3>
+                        </div>
+                        <div class="kpi-icon bg-info-light text-info"><i class="fa-solid fa-clock-history"></i></div>
+                    </div>
+                </div>
+            </div>
+            <!-- Items con Trait -->
+            <div class="col-12 col-sm-6 col-lg-2-4">
+                <div class="card border-0 shadow-sm rounded-4 kpi-card">
+                    <div class="card-body d-flex align-items-center justify-content-between p-3">
+                        <div>
+                            <p class="text-muted small mb-1 fw-medium">Items con Trait</p>
+                            <h3 id="kpiTrait" class="fw-bold mb-0 text-success">0</h3>
+                        </div>
+                        <div class="kpi-icon bg-success-light text-success"><i class="fa-solid fa-square-check"></i></div>
+                    </div>
+                </div>
+            </div>
+            <!-- Items con Valid -->
+            <div class="col-12 col-sm-6 col-lg-2-4">
+                <div class="card border-0 shadow-sm rounded-4 kpi-card">
+                    <div class="card-body d-flex align-items-center justify-content-between p-3">
+                        <div>
+                            <p class="text-muted small mb-1 fw-medium">Items con Valid</p>
+                            <h3 id="kpiValid" class="fw-bold mb-0 text-primary">0</h3>
+                        </div>
+                        <div class="kpi-icon bg-primary-light text-primary"><i class="fa-solid fa-shield-check"></i></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tabla de Datos -->
+        <section class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <div class="table-responsive">
+                    <table id="tablaInventario" class="table table-hover align-middle w-100 table-bordered-custom">
+                        <thead>
+                            <tr>
+                                <th>Supervisor</th>
+                                <th>Proveedor</th>
+                                <th>Item</th>
+                                <th>Descripción</th>
+                                <th>Tienda</th>
+                                <th>Inventario</th>
+                                <th>Prom. Día</th>
+                                <th>Prom. Sem.</th>
+                                <th>Prom. Mes</th>
+                                <th>DOH</th>
+                                <th>Trait</th>
+                                <th>Valid</th>
+                                <th>Fecha Act.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Se inyecta dinámicamente con JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Scripts requeridos en orden de dependencia -->
+    <!-- jQuery (Requerido por DataTables antiguo/estándar de Bootstrap 5) -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <!-- SheetJS (Lectura de Excel xlsx) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- DataTables Core & Bootstrap 5 Extensiones -->
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+    <!-- Lógica de la Aplicación -->
+    <script src="app.js"></script>
+</body>
+</html>
